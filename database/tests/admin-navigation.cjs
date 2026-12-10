@@ -9,9 +9,10 @@ const nav = testModule.exports;
 const admin = nav.groupsForRole("admin").flatMap(group => group.links.map(link => link.href));
 assert.deepEqual(admin, [
   "/admin", "/admin/members", "/admin/applications", "/admin/documents", "/admin/payments",
-  "/admin/courses", "/admin/memberships", "/admin/task-progress", "/admin/challenge-community",
+  "/admin/courses", "/admin/memberships", "/admin/task-progress", "/admin/points",
+  "/admin/challenge-community",
   "/admin/updates", "/admin/events", "/admin/tasks", "/admin/resources", "/admin/fees",
-  "/admin/community", "/admin/notifications", "/admin/reports", "/admin/audit-logs",
+  "/admin/notifications", "/admin/reports", "/admin/audit-logs",
   "/admin/member-logs", "/admin/settings", "/admin/account"
 ]);
 for (const role of ["member", "trainer"]) {

@@ -24,7 +24,7 @@ import {
   IndianRupee,
   BarChart3,
   History,
-  MessageSquare,
+  Coins,
   Wrench,
   type LucideIcon,
 } from "lucide-react";
@@ -63,7 +63,7 @@ export const NAV_GROUPS: NavGroup[] = [
     roles: ALL,
     links: [
       { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
-      { label: "Challenge Community", href: "/challenge-community", icon: Users },
+      { label: "Community", href: "/challenge-community", icon: Users },
       { label: "My Profile", href: "/profile", icon: User },
       { label: "Events & Calendar", href: "/events", icon: Calendar },
       { label: "Membership", href: "/membership", icon: BadgeCheck },
@@ -79,7 +79,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Courses", href: "/courses", icon: BookOpen },
       { label: "Tasks & Challenges", href: "/tasks", icon: CheckSquare },
       { label: "Payments", href: "/payments", icon: CreditCard },
-      { label: "Community", href: "/community", icon: Users },
       { label: "Resources", href: "/resources", icon: Library },
     ],
   },
@@ -94,7 +93,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Courses & Access", href: "/admin/courses", icon: BookOpen },
       { label: "Memberships", href: "/admin/memberships", icon: BadgeCheck },
       { label: "Task Progress", href: "/admin/task-progress", icon: CheckSquare },
-      { label: "Challenge Community", href: "/admin/challenge-community", icon: Users },
+      { label: "Challenge Points", href: "/admin/points", icon: Coins },
+      { label: "Community", href: "/admin/challenge-community", icon: Users },
       { label: "Today's Updates", href: "/admin/updates", icon: BellRing },
     ],
   },
@@ -108,7 +108,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: "Tasks & Challenges", href: "/admin/tasks", icon: Flag },
       { label: "Resources", href: "/admin/resources", icon: Library },
       { label: "Fees & Pricing", href: "/admin/fees", icon: IndianRupee },
-      { label: "Community", href: "/admin/community", icon: MessageSquare },
       { label: "Notifications", href: "/admin/notifications", icon: Bell },
     ],
   },
@@ -131,6 +130,7 @@ export const NAV_GROUPS: NavGroup[] = [
     roles: ["super_admin"],
     links: [
       { label: "Overview", href: "/super-admin", icon: ShieldCheck, exact: true },
+      { label: "Challenge Points", href: "/super-admin/points", icon: Coins },
       { label: "Admin Management", href: "/super-admin/admins", icon: UserCog },
       { label: "User Management", href: "/super-admin/users", icon: Users },
       { label: "System Settings", href: "/super-admin/settings", icon: SlidersHorizontal },
@@ -152,4 +152,20 @@ export function isActive(link: NavLink, pathname: string): boolean {
   return candidates.some((h) =>
     link.exact && h === link.href ? pathname === h : pathname === h || pathname.startsWith(h + "/")
   );
+}
+
+/**
+ * Links a member may still use while their profile is incomplete. Kept beside
+ * the navigation so adding a link cannot accidentally open a hole in the gate:
+ * anything not listed here is hidden until the profile is complete, and
+ * proxy.ts redirects it server-side regardless of what the sidebar shows.
+ */
+export const GATE_ALLOWED_HREFS = ["/profile", "/profile/edit", "/settings"];
+
+/** The navigation reduced to what the profile gate allows. */
+export function gateGroups(groups: NavGroup[], gated: boolean): NavGroup[] {
+  if (!gated) return groups;
+  return groups
+    .map((group) => ({ ...group, collapsible: false, links: group.links.filter((l) => GATE_ALLOWED_HREFS.includes(l.href)) }))
+    .filter((group) => group.links.length > 0);
 }

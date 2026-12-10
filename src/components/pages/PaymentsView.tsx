@@ -169,7 +169,7 @@ export const PaymentsView: React.FC = () => {
               />
               {renewalFee != null && (
                 <p className="text-xs text-[var(--muted)] font-medium">
-                  Annual renewal fee: <strong className="text-[var(--foreground)]">₹{renewalFee.toFixed(2)}</strong>
+                  Renewal fee: <strong className="text-[var(--foreground)]">₹{renewalFee.toFixed(2)}</strong>
                 </p>
               )}
               <div className="text-xs text-[var(--muted)] font-medium leading-relaxed">
@@ -204,7 +204,7 @@ export const PaymentsView: React.FC = () => {
           <CardContent className="space-y-4 text-sm font-medium">
             <div>
               <span className="text-xs text-[var(--muted)] block">MEMBERSHIP PLAN</span>
-              <span className="text-[var(--foreground)] block text-lg font-bold">Annual Guild Access</span>
+              <span className="text-[var(--foreground)] block text-lg font-bold">Guild Access</span>
             </div>
             <div>
               <span className="text-xs text-[var(--muted)] block">CURRENT STATUS</span>

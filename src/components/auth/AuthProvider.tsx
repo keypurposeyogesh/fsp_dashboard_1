@@ -4,6 +4,15 @@ import { createContext, useContext, useEffect, useRef, useState, ReactNode } fro
 import { supabase } from '@/lib/supabase';
 import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import { logMemberActivity } from '@/lib/activity-log';
+import { isProfileComplete } from '@/lib/profile';
+
+/**
+ * The member columns the profile gate reads, plus the id the shell needs.
+ * Written out rather than built from REQUIRED_PROFILE_COLUMNS because Supabase
+ * derives the row type from the literal; tests/profile-gate.cjs asserts this
+ * list still covers every required field, so the two cannot drift apart.
+ */
+const MEMBER_COLUMNS = 'id, avatar_url, first_name, last_name, phone, address, city, state, postal_code, country, occupation';
 
 /**
  * Role values are stored in the "users" table in lowercase.
@@ -20,6 +29,12 @@ export interface AuthUser {
   role: Role;
   name?: string;
   avatar_url?: string | null;
+  /**
+   * Whether every required profile field is filled in. The shell uses this to
+   * hold a member at their profile until it is complete; proxy.ts enforces the
+   * same rule server-side and the database refuses task saves without it.
+   */
+  profileComplete?: boolean;
 }
 
 /**
@@ -74,7 +89,7 @@ const fetchUserProfile = async (supabaseUser: SupabaseUser): Promise<AuthUser & 
     .from('users')
     .select('id, email, role, name')
     .eq('id', supabaseUser.id)
-    .maybeSingle(), supabase.from('members').select('id, avatar_url')
+    .maybeSingle(), supabase.from('members').select(MEMBER_COLUMNS)
       .eq('user_id', supabaseUser.id).order('created_at', { ascending: true })
       .limit(1).maybeSingle()]);
   let { data: userData } = userResult;
@@ -99,7 +114,7 @@ const fetchUserProfile = async (supabaseUser: SupabaseUser): Promise<AuthUser & 
           userData = refetched;
         }
         if (!memberProfile) {
-          const { data } = await supabase.from('members').select('id, avatar_url')
+          const { data } = await supabase.from('members').select(MEMBER_COLUMNS)
             .eq('user_id', supabaseUser.id).order('created_at', { ascending: true }).limit(1).maybeSingle();
           memberProfile = data;
         }
@@ -166,6 +181,10 @@ const fetchUserProfile = async (supabaseUser: SupabaseUser): Promise<AuthUser & 
     role: (userData.role || 'member') as Role,
     name: userData.name,
     avatar_url: memberProfile?.avatar_url ?? null,
+    // Administrative accounts are not gated; they have no member profile to fill.
+    profileComplete: userData.role === 'admin' || userData.role === 'super_admin'
+      ? true
+      : isProfileComplete(memberProfile),
     membershipStatus,
   };
 };

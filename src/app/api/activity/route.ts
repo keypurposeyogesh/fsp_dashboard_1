@@ -3,7 +3,6 @@ import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
     const body = await request.json().catch(()=>null);
     if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.action !== 'string'
       || !/^[A-Z][A-Z0-9_]{0,79}$/.test(body.action)
@@ -17,31 +16,14 @@ export async function POST(request: Request) {
     const ipAddress = headers.get("x-forwarded-for") || "127.0.0.1";
     const userAgent = headers.get("user-agent") || "";
 
-    // For AUTH_LOGIN_FAILED, write log anonymously without auth session context.
-    if (action === "AUTH_LOGIN_FAILED") {
-      const { error: insertError } = await supabase
-        .from("member_activity_logs")
-        .insert({
-          action: "AUTH_LOGIN_FAILED",
-          ip_address: ipAddress,
-          user_agent: userAgent,
-          metadata: { email: typeof details?.email === 'string' ? details.email.trim().slice(0,255) : "anonymous" },
-          created_at: new Date().toISOString()
-        });
-
-      if (insertError) {
-        console.error("Error logging anonymous failed login:", insertError.message);
-        return NextResponse.json({ error: "Database write failure" }, { status: 500 });
-      }
-
-      return NextResponse.json({ success: true });
-    }
-
     // For authenticated activities: retrieve and verify the active session.
+    const supabase = await createClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
     }
+    // Failed sign-ins belong in Supabase Auth logs, not client-authored rows.
+    if (action === 'AUTH_LOGIN_FAILED') return NextResponse.json({ error: 'Unsupported activity action' }, { status: 400 });
     const {data:profile,error:profileError}=await supabase.from('users').select('is_active').eq('id',user.id).maybeSingle();
     if(profileError || !profile || profile.is_active === false)return NextResponse.json({error:"Active member profile required"},{status:403});
 

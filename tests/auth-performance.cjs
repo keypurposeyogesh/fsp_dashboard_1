@@ -27,9 +27,13 @@ function harness() {
   useRef(initial){const i=cursor++;if(!(i in state))state[i]={current:initial};return state[i];},
   useEffect(fn){effects.push(fn);}
  };
- const code=ts.transpileModule(fs.readFileSync('src/components/auth/AuthProvider.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+ const transpile=path=>ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+ /* The real profile rules, so the provider's profileComplete flag is tested
+    against the same required-field list the gate and the database use. */
+ const profile={exports:{}};new Function('require','exports','module',transpile('src/lib/profile.ts'))(require,profile.exports,profile);
+ const code=transpile('src/components/auth/AuthProvider.tsx');
  const mod={exports:{}};
- new Function('require','exports','module',code)(name=>name==='react'?mock:name==='@/lib/supabase'?{supabase:db}:name==='@/lib/activity-log'?{logMemberActivity:async()=>{}}:require(name),mod.exports,mod);
+ new Function('require','exports','module',code)(name=>name==='react'?mock:name==='@/lib/supabase'?{supabase:db}:name==='@/lib/activity-log'?{logMemberActivity:async()=>{}}:name==='@/lib/profile'?profile.exports:require(name),mod.exports,mod);
  function value(){cursor=0;return mod.exports.AuthProvider({children:null}).props.value;}
  const initial=value();const cleanup=effects[0]();
  return {initial,value,calls,account,emit:(event,session)=>listener(event,session),resolve:()=>resolveUser({data:{id:account.id,email:account.email,name:'Test Admin',role:'admin'},error:null}),cleanup};

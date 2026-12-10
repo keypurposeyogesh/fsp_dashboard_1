@@ -9,7 +9,7 @@ import { Logo } from "@/components/ui/Logo";
 import { cn } from "@/lib/utils";
 import { MemberAvatar } from "@/components/member/MemberAvatar";
 import { ROLE_LABEL } from "@/lib/status";
-import { groupsForRole, isActive, SETTINGS_LINK, type NavGroup, type NavLink } from "@/components/shell/nav";
+import { groupsForRole, gateGroups, isActive, SETTINGS_LINK, type NavGroup, type NavLink } from "@/components/shell/nav";
 import { useShell } from "@/components/shell/AppShell";
 
 /** Desktop: fixed 16rem column. Mobile/tablet: slide-in drawer (max 20rem, 85% width). */
@@ -17,7 +17,11 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   const { user, role } = useAuth();
   const { openLogout } = useShell();
   const pathname = usePathname();
-  const groups = groupsForRole(role);
+  /* An incomplete profile is held at /profile/edit by proxy.ts, so showing the
+     rest of the navigation would only offer links that bounce back. Hiding
+     them is presentation; the server gate is what enforces it. */
+  const gated = user?.profileComplete === false;
+  const groups = gateGroups(groupsForRole(role), gated);
 
   // Lock page scroll behind the open drawer; close with Escape.
   useEffect(() => {
@@ -64,6 +68,12 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
         </div>
 
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+          {gated && (
+            <p className="rounded-lg border border-[var(--warning-border)] bg-[var(--warning-light)] px-3 py-2.5 text-xs leading-relaxed text-[var(--muted)]">
+              <strong className="block text-[var(--warning)]">Finish your profile first</strong>
+              The rest of your dashboard unlocks as soon as every required field is filled in.
+            </p>
+          )}
           {groups.map((g) => (
             <NavSection key={g.id} group={g} pathname={pathname} />
           ))}

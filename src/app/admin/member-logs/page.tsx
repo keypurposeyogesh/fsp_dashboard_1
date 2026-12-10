@@ -48,7 +48,7 @@ export default function AdminMemberLogs() {
           members (
             first_name,
             last_name,
-            users (
+            users!members_user_id_fkey (
               email
             )
           )

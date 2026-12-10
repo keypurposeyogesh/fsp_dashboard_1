@@ -5,6 +5,7 @@ import { useAuth } from '@/lib/auth';
 import { useAsync } from '@/lib/useAsync';
 import { getMyProfile } from '@/lib/data/member';
 import { profileCompletion } from '@/lib/profile';
+import { MAX_POINTS } from '@/lib/challenge-points';
 import { DailyCourseProgress } from './DailyCourseProgress';
 import { ChallengeRewards } from './ChallengeRewards';
 import { TodaysUpdates } from './TodaysUpdates';
@@ -30,7 +31,7 @@ export function UnifiedDashboard() {
       <div>
         <p className={styles.eyebrow}>FSP 30-TASK CHALLENGE</p>
         <h1>{account.data?.first_name ? <>Welcome back, {account.data.first_name}<span>.</span></> : <>Small steps. Lasting progress<span>.</span></>}</h1>
-        <p className={styles.sub}>30 tasks across a 40-day window, worth up to 3,000 discount points. Keep going at your pace.</p>
+        <p className={styles.sub}>30 tasks across a 40-day window, worth up to {MAX_POINTS.toLocaleString('en-IN')} discount points. Points are confirmed at task 10, 20 and 30.</p>
       </div>
       <button type="button" onClick={refresh} className={styles.refresh} aria-label="Refresh challenge" disabled={account.loading} data-action="refresh">
         <RefreshCw size={17} /><span>Refresh</span>

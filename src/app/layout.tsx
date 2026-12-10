@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { AuthProvider } from "@/lib/auth";
 import { ToastProvider } from "@/components/ui/Toast";
 import "./globals.css";
+import { connection } from 'next/server';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -20,11 +21,13 @@ export const metadata: Metadata = {
     "Official Member Hub Dashboard for the Facilitator Support Program. Access your membership details, tasks, live events, community, and support.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // CSP nonces are generated per request and cannot be baked into static HTML.
+  await connection();
   return (
     <html
       lang="en"

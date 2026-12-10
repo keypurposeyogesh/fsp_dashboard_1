@@ -5,7 +5,7 @@ export function authServiceUnavailable(error: { status?: number; name?: string }
 
 const ADMIN_SECTIONS = [
   '/admin/members', '/admin/applications', '/admin/documents', '/admin/payments',
-  '/admin/courses', '/admin/memberships', '/admin/task-progress',
+  '/admin/courses', '/admin/memberships', '/admin/task-progress', '/admin/points',
   '/admin/challenge-community', '/admin/updates', '/admin/events', '/admin/tasks',
   '/admin/resources', '/admin/fees', '/admin/community', '/admin/notifications',
   '/admin/reports', '/admin/audit-logs', '/admin/member-logs', '/admin/settings', '/admin/account',

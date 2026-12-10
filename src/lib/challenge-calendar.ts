@@ -1,18 +1,38 @@
+import type { PointsBlock } from './challenge-points';
+
+/** One row of get_challenge_rewards() (028_challenge_points_v2.sql). */
 export interface ChallengeReward {
   enrollment_id: string;
+  member_id?: string;
   started_at: string;
   deadline_at: string;
   server_now: string;
   completed_tasks: number;
+  /** Points for the tasks saved so far: 50 each for 1-20, 100 each for 21-30. */
   earned_points: number;
-  eligible_points: number;
+  /** Locked in at task 10, 20 and 30. Never taken away. */
+  confirmed_points: number;
+  /** Earned but not yet confirmed by a milestone. */
+  pending_points: number;
+  /** Days of the window that ended with no saved task. */
+  missed_days: number;
+  penalty_points: number;
+  /** Earned minus deductions minus redemptions. Can be negative. */
+  net_points: number;
   redeemed_points: number;
+  /** Zero until all 30 tasks are saved; never negative. */
+  redeemable_points: number;
+  /** Legacy alias of redeemable_points, kept for the admin discount form. */
   available_points: number;
+  eligible_points: number;
+  next_milestone: 10 | 20 | 30 | null;
+  blocks: PointsBlock[];
   completed_at: string | null;
   on_time: boolean;
   window_open: boolean;
   completion_dates: string[];
   redemptions?: { id: string; points: number; note: string; created_at: string }[];
+  confirmations?: { milestone: 10 | 20 | 30; points: number; confirmed_at: string }[];
 }
 
 export const indiaDate = (value: string | Date) => new Intl.DateTimeFormat('en-CA', {

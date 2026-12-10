@@ -4,7 +4,7 @@ import React from "react";
 import { AlertTriangle, CheckCircle2, Clock, History, RefreshCw } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useAsync } from "@/lib/useAsync";
-import { getRenewalFee, getMyProfile, getMyMemberships } from "@/lib/data/member";
+import { getMembershipTermMonths, getRenewalFee, getMyProfile, getMyMemberships } from "@/lib/data/member";
 import { fullName } from "@/lib/profile";
 import { MEMBERSHIP_STATUS } from "@/lib/status";
 import { PageHeader, Section } from "@/components/ui/PageHeader";
@@ -23,8 +23,12 @@ import {
 
 async function loadMembershipPage() {
   const profile = await getMyProfile();
-  const [memberships, fee] = await Promise.all([profile ? getMyMemberships(profile.id) : Promise.resolve([]), getRenewalFee().catch(() => null)]);
-  return { profile, memberships, applications: [], documents: [], fee };
+  const [memberships, fee, termMonths] = await Promise.all([
+    profile ? getMyMemberships(profile.id) : Promise.resolve([]),
+    getRenewalFee().catch(() => null),
+    getMembershipTermMonths().catch(() => null),
+  ]);
+  return { profile, memberships, applications: [], documents: [], fee, termMonths };
 }
 
 function formatFee(fee: { amount: number; currency: string }) {
@@ -58,6 +62,9 @@ export default function MembershipPage() {
   const term = membershipTerm(membership);
   const history = data.memberships.slice(1);
   const feeText = data.fee ? `Renewal fee: ${formatFee(data.fee)}` : null;
+  /* Quote the term the database would actually grant, and say nothing about
+     length if it could not be read, rather than promising a guess. */
+  const termText = data.termMonths ? ` for ${data.termMonths} months` : "";
 
   let panel: React.ReactNode;
   if (term.status === "active") {
@@ -109,7 +116,7 @@ export default function MembershipPage() {
           {term.status === "pending" ? "Waiting for approval" : "You're not a member yet"}
         </p>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          Your membership becomes active for one year when FSP verifies payment for the 30 Days Challenge, TTX, or GTX.
+          Your membership becomes active{termText} when FSP verifies payment for the 30 Days Challenge, TTX, or GTX.
           Submit your payment screenshot and transaction reference, then wait for payment approval.
         </p>
         <LinkButton href="/courses" variant="outline" size="sm" className="mt-4">

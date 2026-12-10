@@ -421,6 +421,98 @@
 .badges small { font-size: 9px; line-height: 1.5; color: var(--muted); }
 .badgeEarned small { color: var(--brand-gold-ink); font-weight: 700; }
 
+/* ============ points ladder ============
+
+   The three earning blocks, their rate, and whether each is confirmed. This is
+   where a member learns the rules, so it states them rather than only scoring
+   them. Gold on light stays on --brand-gold-ink or a gold-tinted surface. */
+
+.ladderCard {
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+  background: var(--card-bg);
+  color: var(--foreground);
+  padding: 20px;
+}
+
+.ladderCard h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brand-navy);
+  margin-bottom: 14px;
+}
+
+.ladderCard h3 svg { color: var(--brand-gold-ink); }
+
+.ladderCard h3 > span {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ladder { display: flex; flex-direction: column; gap: 10px; }
+
+.ladderRow {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  border: 1px solid var(--muted-border);
+  border-radius: 14px;
+  background: var(--card-bg);
+}
+
+.ladderRow strong { font-size: 12px; font-weight: 700; color: var(--brand-navy); }
+.ladderRow small { display: block; font-size: 10px; line-height: 1.6; color: var(--muted); margin-top: 2px; }
+
+.ladderConfirmed { border-color: var(--success-border); background: var(--success-light); }
+.ladderConfirmed strong { color: var(--success); }
+.ladderActive { border-color: var(--brand-gold-border); background: var(--brand-gold-light); }
+.ladderActive strong { color: var(--brand-gold-ink); }
+
+.ladderStep {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: var(--muted-light);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.ladderConfirmed .ladderStep { background: var(--success); color: #fff; }
+.ladderActive .ladderStep { background: var(--brand-yellow); color: var(--brand-navy-deep); }
+
+.ladderValue { text-align: right; }
+.ladderValue > strong { display: block; font-size: 14px; font-weight: 750; }
+/* "250/500": what is held now, then what the whole block is worth. */
+.ladderValue > strong > span { font-size: 11px; font-weight: 600; color: var(--muted); }
+.ladderValue > small { font-size: 9px; letter-spacing: .3px; text-transform: uppercase; }
+
+/* The deduction notice. Warning tones, never alarm: progress is never lost. */
+.deduction {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 14px 16px;
+  border: 1px solid var(--warning-border);
+  border-radius: 16px;
+  background: var(--warning-light);
+}
+
+.deduction > svg { flex-shrink: 0; color: var(--warning); margin-top: 2px; }
+.deduction strong { display: block; font-size: 12px; font-weight: 700; color: var(--warning); }
+.deduction p { font-size: 11px; line-height: 1.7; color: var(--muted); margin-top: 3px; }
+
+.negative { color: var(--warning) !important; }
+
 /* ============ milestone rail ============ */
 
 .milestoneCard { padding: 20px; }
@@ -645,7 +737,9 @@
   .questCopy h2 { font-size: 21px; }
   .badges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .badgeMedal { width: 48px; height: 48px; }
-  .milestoneCard, .badgeCard { padding: 16px; }
+  .milestoneCard, .badgeCard, .ladderCard { padding: 16px; }
+  .ladderRow { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 9px; padding: 10px 11px; }
+  .ladderStep { width: 28px; height: 28px; border-radius: 9px; }
   .calendar { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
   .calendarBody { padding: 15px; }
   .calendarDetails > summary { padding: 14px 15px; gap: 10px; }
@@ -664,4 +758,42 @@
   .badgeEarned, .badgeLocked, .streakDone, .streakEmpty, .day { transition: none; }
   .goldCta:hover, .tiles > div:hover, .badgeEarned:hover, .badgeLocked:hover { transform: none; }
   .day:hover { transform: none; }
+}
+
+/* ============ no challenge yet ============
+   Deliberately one small card, not a locked replica of the real board: a
+   member without access should not see a game they are not playing. */
+.locked {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 18px 19px;
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  background: var(--card-bg);
+}
+
+.lockedIcon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--brand-gold-light, var(--warning-light));
+  color: var(--brand-navy);
+}
+
+.locked strong { display: block; font-size: 13px; font-weight: 700; color: var(--foreground); }
+.locked p { font-size: 11.5px; line-height: 1.75; color: var(--muted); margin-top: 4px; }
+
+.lockedCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--brand-navy);
+  text-decoration: underline;
 }

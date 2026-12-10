@@ -98,7 +98,7 @@ export const CommunityView: React.FC = () => {
             </Badge>
           </div>
           <h1 className="fsp-dot text-2xl sm:text-3xl font-black text-[var(--foreground)] tracking-tight">
-            Community &amp; Peer Lounge
+            Peer Lounge
           </h1>
           <p className="text-sm text-[var(--muted)] mt-1">
             Connect, exchange workshop strategies, and collaborate with certified facilitators worldwide.

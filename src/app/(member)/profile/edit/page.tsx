@@ -1,14 +1,14 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Camera, UserX } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Camera, Lock, UserX } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useAsync } from "@/lib/useAsync";
 import { getMyProfile, updateMyProfile, uploadAvatar } from "@/lib/data/member";
 import { toDataError } from "@/lib/data/errors";
 import type { EditableProfileFields, MemberProfile } from "@/lib/data/types";
-import { PROFILE_FIELDS, fullName, validateProfile, type ProfileErrors } from "@/lib/profile";
+import { PROFILE_FIELDS, fullName, profileCompletion, validateProfile, type ProfileErrors } from "@/lib/profile";
 import { PageHeader, Section } from "@/components/ui/PageHeader";
 import { EmptyPanel, ErrorState, LoadingState } from "@/components/ui/States";
 import { TextAreaField, TextField } from "@/components/ui/Form";
@@ -33,6 +33,47 @@ const FORM_KEYS: FormKey[] = [
   "occupation",
   "organization",
 ];
+
+/**
+ * Why a member landed here rather than on their dashboard. proxy.ts adds
+ * ?reason=profile_incomplete when it redirects, so the page can explain the
+ * gate instead of looking like an arbitrary jump.
+ */
+function GateNotice({ profile }: { profile: MemberProfile | null }) {
+  const reason = useSearchParams().get("reason");
+  if (reason !== "profile_incomplete") return null;
+  const completion = profileCompletion(profile);
+  if (completion.percent >= 100) return null;
+  /* The photo is the one required field with no text box, so it is the one
+     people cannot find. Say so, and say what the upload will accept. */
+  const needsPhoto = completion.missing.some((m) => m.key === "avatar_url");
+  return (
+    <p
+      role="status"
+      className="flex items-start gap-3 rounded-xl border border-[var(--warning-border)] bg-[var(--warning-light)] p-4 text-sm text-[var(--muted)]"
+    >
+      <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--warning)]" aria-hidden="true" />
+      <span>
+        <strong className="text-[var(--warning)]">Complete your profile to continue.</strong>{" "}
+        {completion.completed} of {completion.total} required {completion.total === 1 ? "field is" : "fields are"} filled
+        in. Still needed:{" "}
+        <strong className="text-[var(--foreground)]">
+          {completion.missing.map((m) => m.label.toLowerCase()).join(", ")}
+        </strong>
+        . The rest of your dashboard &mdash; courses, tasks and the community &mdash; opens as soon as you save
+        {needsPhoto ? ", and a profile photo is one of them" : ""}.
+        {needsPhoto && (
+          <>
+            {" "}
+            Use <strong className="text-[var(--foreground)]">Upload photo</strong> above: a JPG, PNG or WebP of 2 MB or
+            less. A photo straight from a phone camera is often larger, so take a screenshot of it, or use your
+            phone&rsquo;s own editor to reduce the size, and upload that.
+          </>
+        )}
+      </span>
+    </p>
+  );
+}
 
 export default function EditProfilePage() {
   const { user, role } = useAuth();
@@ -71,6 +112,7 @@ export default function EditProfilePage() {
   return (
     <>
       {header}
+      <GateNotice profile={profile} />
       <EditProfileForm key={profile.id} profile={profile} profilePath={profilePath} />
     </>
   );
@@ -80,6 +122,8 @@ function EditProfileForm({ profile, profilePath }: { profile: MemberProfile; pro
   const router = useRouter();
   const toast = useToast();
   const { refreshUser } = useAuth();
+  /* Someone sent here by the gate wanted their dashboard, not their profile. */
+  const heldByGate = useSearchParams().get("reason") === "profile_incomplete";
 
   const [values, setValues] = useState<FormValues>(
     () => Object.fromEntries(FORM_KEYS.map((k) => [k, profile[k] ?? ""])) as FormValues
@@ -120,7 +164,12 @@ function EditProfileForm({ profile, profilePath }: { profile: MemberProfile; pro
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      setPhotoError("The photo must be 2 MB or smaller.");
+      /* Saying only "too large" leaves people stuck with the one photo they
+         have. Give them the size and a way out. */
+      const mb = (file.size / (1024 * 1024)).toFixed(1);
+      setPhotoError(
+        `That photo is ${mb} MB; the limit is 2 MB. Take a screenshot of it, or resize it in your phone's photo editor, and upload that instead.`
+      );
       return;
     }
     setPhotoError(null);
@@ -145,7 +194,7 @@ function EditProfileForm({ profile, profilePath }: { profile: MemberProfile; pro
       await updateMyProfile(input);
       toast("Profile updated");
       await refreshUser();
-      router.push(profilePath);
+      router.push(heldByGate && profilePath === "/profile" ? "/dashboard" : profilePath);
     } catch (err) {
       const de = toDataError(err, "EditProfileForm.save");
       setFormError(de.message);
@@ -188,7 +237,11 @@ function EditProfileForm({ profile, profilePath }: { profile: MemberProfile; pro
               {profile.avatar_url || preview ? "Change photo" : "Upload photo"}
             </Button>
             <p className="mt-1.5 text-xs text-[var(--muted)]">
-              {photo ? `Selected: ${photo.name} — saved when you click Save Changes.` : "JPG, PNG or WebP, up to 2 MB."}
+              {photo
+                ? `Selected: ${photo.name} — saved when you click Save Changes.`
+                : PROFILE_FIELDS.avatar_url.required
+                  ? "Required. JPG, PNG or WebP, up to 2 MB."
+                  : "JPG, PNG or WebP, up to 2 MB."}
             </p>
             {photoError && (
               <p role="alert" className="mt-1 text-xs font-medium text-red-700">

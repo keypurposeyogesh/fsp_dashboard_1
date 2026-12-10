@@ -31,7 +31,7 @@ export default function AdminCommunity() {
           created_at,
           parent_post_id,
           user_id,
-          users (
+          users!community_posts_user_id_fkey (
             name,
             email,
             role
@@ -105,7 +105,7 @@ export default function AdminCommunity() {
       {/* HEADER */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="fsp-dot text-2xl font-black text-slate-900 tracking-tight">Community Moderation</h1>
+          <h1 className="fsp-dot text-2xl font-black text-slate-900 tracking-tight">Peer Lounge Moderation</h1>
           <p className="text-sm text-slate-500 font-medium">Monitor user-generated discussion forum posts and moderate inappropriate content.</p>
         </div>
       </div>

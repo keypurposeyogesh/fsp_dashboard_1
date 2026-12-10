@@ -87,3 +87,47 @@ test('missing public pages render a real 404', async ({ page }) => {
   expect(response?.status()).toBe(404);
   await expect(page.getByText(/this page could not be found/i)).toBeVisible();
 });
+
+test('security headers cover pages, protected redirects and API errors',async({request})=>{
+  for(const path of ['/login','/signup','/dashboard','/api/activity']){
+    const response=path.startsWith('/api/')
+      ? await request.post(path,{data:{action:'RESOURCE_VIEW'},maxRedirects:0})
+      : await request.get(path,{maxRedirects:0});
+    const headers=response.headers();
+    expect(headers['x-frame-options'],path).toBe('DENY');
+    expect(headers['x-content-type-options'],path).toBe('nosniff');
+    expect(headers['referrer-policy'],path).toBe('no-referrer');
+    expect(headers['content-security-policy'],path).toContain("frame-ancestors 'none'");
+    expect(headers['x-powered-by'],path).toBeUndefined();
+  }
+});
+
+test('fresh CSP nonces permit hydration but block untrusted inline scripts',async({page,request})=>{
+  const first=await request.get('/login'),second=await request.get('/login');
+  const nonce=first.headers()['content-security-policy'].match(/'nonce-([^']+)'/)?.[1];
+  expect(nonce).toBeTruthy();
+  expect(second.headers()['content-security-policy']).not.toContain(`'nonce-${nonce}'`);
+  expect(first.headers()['cache-control']).toContain('no-store');
+  await page.addInitScript(()=>{
+    const state=window as unknown as { cspBlockedSources: string[] };
+    state.cspBlockedSources=[];
+    document.addEventListener('securitypolicyviolation',event=>{
+      if(event.effectiveDirective.startsWith('script-src')) state.cspBlockedSources.push(event.blockedURI);
+    });
+  });
+  // Inject into the HTML response so the normal parser, rather than the
+  // automation protocol's trusted evaluation context, performs the CSP check.
+  await page.route('**/login',async route=>{
+    const response=await route.fetch();
+    const html=await response.text();
+    expect(html).toContain('<head>');
+    const body=html.replace('<head>','<head><script>window.__untrustedScriptExecuted = true</script>');
+    const headers=response.headers();
+    delete headers['content-encoding'];delete headers['content-length'];
+    await route.fulfill({status:response.status(),headers,body});
+  });
+  await page.goto('/login');
+  await expect(page.getByRole('button',{name:'Sign in',exact:true})).toBeEnabled();
+  await expect.poll(()=>page.evaluate(()=>(window as unknown as { cspBlockedSources: string[] }).cspBlockedSources)).toContain('inline');
+  expect(await page.evaluate(()=>('__untrustedScriptExecuted' in window))).toBe(false);
+});

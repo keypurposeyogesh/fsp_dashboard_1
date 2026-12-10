@@ -106,6 +106,18 @@ export async function getMyMemberships(memberId: string): Promise<Membership[]> 
   return (unwrap(res, "getMyMemberships") ?? []) as Membership[];
 }
 
+/**
+ * How long a membership lasts, straight from the database (migration 029), so
+ * no screen can promise a term the approval RPCs would not actually grant.
+ * Null when it cannot be read; callers must then say nothing about length
+ * rather than guess.
+ */
+export async function getMembershipTermMonths(): Promise<number | null> {
+  const res = await supabase().rpc("membership_term_months");
+  if (res.error) return null;
+  return typeof res.data === "number" ? res.data : null;
+}
+
 export async function getRenewalFee(): Promise<{ amount: number; currency: string } | null> {
   const res = await supabase().from("app_settings").select("value").eq("key", "renewal_fee").maybeSingle();
   if (res.error) return null;

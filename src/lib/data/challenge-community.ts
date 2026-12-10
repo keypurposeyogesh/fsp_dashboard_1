@@ -1,11 +1,50 @@
 import { createClient } from '@/lib/supabase/client';
 import { unwrap } from './errors';
 
-export interface ChallengePost { post_id:string; author_name:string; day_number:number; task_title:string; reflection:string; learning:string|null; created_at:string; can_hide:boolean }
+export interface ChallengePost { post_id:string; author_name:string; day_number:number; task_title:string; reflection:string; learning:string|null; created_at:string; can_hide:boolean; day_total:number }
 export interface TaskReflection {task_id:string;day_number:number;task_title:string;reflection:string;learning:string|null;shared:boolean;created_at:string}
-export async function getChallengeCommunity(limit=20, cursor?:Pick<ChallengePost,'created_at'|'post_id'>):Promise<ChallengePost[]> {
-  return (unwrap(await createClient().rpc('get_challenge_community',{p_limit:limit,p_before:cursor?.created_at??null,p_before_id:cursor?.post_id??null}),'challenge.community')??[]) as ChallengePost[];
+export type CommunityOrder = 'day' | 'latest';
+/** A day in the digest: its newest few reflections, and how many it holds. */
+export interface CommunityDayDigest { day_number:number; day_total:number; posts:ChallengePost[] }
+
+/**
+ * A run of days, each showing only its newest few reflections.
+ *
+ * This is the main community page. One busy day can hold more reflections
+ * than a screen, so the page shows a little of many days and links each one
+ * to its own page rather than letting Day 1 bury Day 2.
+ */
+export async function getChallengeCommunityDigest(days=10, afterDay?:number|null, perDay=2):Promise<CommunityDayDigest[]> {
+  return (unwrap(await createClient().rpc('get_challenge_community_digest',{
+    p_days:days, p_after_day:afterDay??null, p_per_day:perDay,
+  }),'challenge.digest')??[]) as CommunityDayDigest[];
 }
+export type CommunityCursor = Pick<ChallengePost,'created_at'|'post_id'|'day_number'>;
+
+/**
+ * One page of the community.
+ *
+ * `order` decides what the page is: 'day' reads Day 1 first and, inside a day,
+ * earliest first, so it reads as a journal; 'latest' is the newest-first feed.
+ * The cursor carries the day too, because day order pages on
+ * (day_number, created_at, id).
+ */
+export async function getChallengeCommunity(
+  limit=20,
+  cursor?:CommunityCursor,
+  order:CommunityOrder='day',
+  day?:number|null,
+):Promise<ChallengePost[]> {
+  return (unwrap(await createClient().rpc('get_challenge_community',{
+    p_limit:limit,
+    p_before:cursor?.created_at??null,
+    p_before_id:cursor?.post_id??null,
+    p_day:day??null,
+    p_order:order,
+    p_cursor_day:order==='day'?cursor?.day_number??null:null,
+  }),'challenge.community')??[]) as ChallengePost[];
+}
+
 export async function hideChallengeReflection(postId:string) {
   const result=unwrap(await createClient().rpc('hide_challenge_reflection',{p_post_id:postId}),'challenge.hide');
   if(!result?.success)throw new Error('The reflection could not be hidden. Please refresh.');

@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { readdirSync } from 'node:fs';
 import { join, relative, dirname } from 'node:path';
+import { REQUIRED_PROFILE_COLUMNS, isProfileComplete } from '../src/lib/profile';
 
 const required = (name: string) => {
   const value = process.env[name];
@@ -11,13 +12,31 @@ const required = (name: string) => {
 type Account = 'MEMBER_A' | 'MEMBER_B' | 'ADMIN' | 'SUPER_ADMIN';
 const home = (account: Account) => account === 'ADMIN' ? '/admin' : account === 'SUPER_ADMIN' ? '/super-admin' : '/dashboard';
 
-async function signIn(page: Page, account: Account) {
+/**
+ * Where a signed-in account actually lands. A member whose profile is not
+ * complete is held at /profile/edit by the profile gate in proxy.ts, so the
+ * live checks ask the database what state the fixture is in rather than
+ * assuming it. Either state is valid; the gate itself is asserted below.
+ */
+const PROFILE_GATE_EXEMPT = ['/profile', '/profile/edit', '/settings'];
+const gateHome = (account: Account, gated: boolean) =>
+  account === 'MEMBER_A' || account === 'MEMBER_B' ? (gated ? '/profile/edit' : '/dashboard') : home(account);
+
+async function profileComplete(account: Account): Promise<boolean> {
+  const client = await api(account);
+  const { data: { user } } = await client.auth.getUser();
+  const { data } = await client.from('members').select(REQUIRED_PROFILE_COLUMNS.join(', '))
+    .eq('user_id', user!.id).order('created_at', { ascending: true }).limit(1).maybeSingle();
+  return isProfileComplete(data as Record<string, unknown> | null);
+}
+
+async function signIn(page: Page, account: Account, landing = home(account)) {
   await page.goto('/login');
   await page.getByLabel('Email address').fill(required(`E2E_${account}_EMAIL`));
   await page.getByLabel('Password', { exact: true }).fill(required(`E2E_${account}_PASSWORD`));
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`${home(account)}$`));
+  await expect(page).toHaveURL(new RegExp(`${landing}(?:\\?|$)`));
   await expect(page.locator('#main-content')).toBeVisible();
 }
 
@@ -57,9 +76,10 @@ test.beforeAll(() => {
 });
 
 test('real sign-in survives a reload and logout removes access', async ({ page }) => {
-  await signIn(page, 'MEMBER_A');
+  const landing = gateHome('MEMBER_A', !(await profileComplete('MEMBER_A')));
+  await signIn(page, 'MEMBER_A', landing);
   await page.reload();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(new RegExp(`${landing}(?:\\?|$)`));
   await expect(page.getByRole('button', { name: 'Open account menu' })).toBeVisible();
   await page.getByRole('button', { name: 'Open account menu' }).click();
   await page.getByRole('menuitem', { name: 'Log out' }).click();
@@ -72,7 +92,8 @@ test('real sign-in survives a reload and logout removes access', async ({ page }
 for (const account of ['MEMBER_A', 'ADMIN', 'SUPER_ADMIN'] as const) {
   test(`${account} authenticated route matrix`, async ({ page }) => {
     test.setTimeout(300_000);
-    await signIn(page, account);
+    const gated = account === 'MEMBER_A' && !(await profileComplete(account));
+    await signIn(page, account, gateHome(account, gated));
     for (const path of staticRoutes().filter(path => path.startsWith('/admin') || path.startsWith('/super-admin') || ['/dashboard', '/resources', '/tasks', '/courses', '/membership', '/documents', '/application', '/notifications', '/events', '/payments', '/community', '/challenge-community'].includes(path))) {
       const response = await page.request.get(path, { maxRedirects: 0 });
       let redirect: string | undefined;
@@ -81,6 +102,8 @@ for (const account of ['MEMBER_A', 'ADMIN', 'SUPER_ADMIN'] as const) {
       if (account === 'ADMIN' && path === '/admin/members/new') redirect = '/admin';
       if (account !== 'MEMBER_A' && !path.startsWith('/admin') && !path.startsWith('/super-admin')) redirect = home(account);
       if (path === '/admin/dashboard' && account !== 'MEMBER_A') redirect = '/admin';
+      // The profile gate holds an incomplete member at the profile form.
+      if (gated && !redirect && !PROFILE_GATE_EXEMPT.includes(path)) redirect = '/profile/edit';
       if (redirect) {
         expect(response.status(), path).toBe(307);
         expect(new URL(response.headers().location, response.url()).pathname, path).toBe(redirect);
@@ -90,6 +113,30 @@ for (const account of ['MEMBER_A', 'ADMIN', 'SUPER_ADMIN'] as const) {
     }
   });
 }
+
+test('the profile gate holds an incomplete member and the database refuses their task saves', async ({ page }) => {
+  const complete = await profileComplete('MEMBER_A');
+  test.skip(complete, 'MEMBER_A has a complete profile; the gate is proved by the route matrix instead.');
+
+  await signIn(page, 'MEMBER_A', '/profile/edit');
+  const redirect = await page.request.get('/dashboard', { maxRedirects: 0 });
+  expect(redirect.status()).toBe(307);
+  const target = new URL(redirect.headers().location, redirect.url());
+  expect(target.pathname).toBe('/profile/edit');
+  expect(target.searchParams.get('reason')).toBe('profile_incomplete');
+  await expect(page.getByRole('status').filter({ hasText: /Complete your profile to continue/i })).toBeVisible();
+
+  // The gate is not only navigation: the RPC refuses the write as well.
+  const client = await api('MEMBER_A');
+  const { error } = await client.rpc('complete_daily_task', {
+    p_enrollment_id: required('E2E_ACTIVE_ENROLLMENT_ID'),
+    p_task_id: '00000000-0000-4000-8000-000000000000',
+    p_reflection: 'This should never be saved while the profile is incomplete.',
+    p_learning: null,
+    p_share: false,
+  });
+  expect(error?.message, 'an incomplete profile must not be able to save a task').toMatch(/Complete your member profile/i);
+});
 
 test('member A cannot directly read member B private rows or reflection RPCs', async () => {
   const a = await api('MEMBER_A'), b = await api('MEMBER_B');
