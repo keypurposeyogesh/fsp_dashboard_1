@@ -1,10 +1,50 @@
 "use client";
-import { CheckCircle2 } from 'lucide-react';
+import { useState } from 'react';
+import { CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
 import type { ChallengePost } from '@/lib/data/challenge-community';
 import styles from './ChallengeCommunity.module.css';
 
 export const communityTime = (value: string) =>
   new Date(value).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+/** How much of a reflection is shown before it is folded away. */
+export const CLAMP_LINES = 6;
+
+/**
+ * Whether a reflection is long enough to be worth folding.
+ *
+ * This is decided from the text, not from the rendered height, so the card
+ * comes out of the server already correct: no flash of a full reflection that
+ * then collapses, and a reader without JavaScript still sees the whole thing
+ * rather than a clamp they cannot open.
+ *
+ * A line of this card holds roughly 55 characters, so six lines is about 330.
+ * The paragraph count catches a short reflection written as many one-line
+ * points, which fills the same space without the character count noticing.
+ */
+export function isLongReflection(text: string): boolean {
+  return text.length > 300 || text.split('\n').length > CLAMP_LINES;
+}
+
+/**
+ * One titled block of a reflection, folded if it is long.
+ *
+ * Folding matters because the cards sit two to a row: one member who writes
+ * 600 words would otherwise set the height of the whole row and push every
+ * other day off the screen.
+ */
+function Passage({ label, text }: { label: string; text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = isLongReflection(text);
+
+  return <div className={styles.reflection}>
+    <h4>{label}</h4>
+    <p className={long && !open ? styles.clamped : undefined}>{text}</p>
+    {long && <button type="button" className={styles.readMore} onClick={() => setOpen(!open)} aria-expanded={open}>
+      {open ? <>Show less<ChevronUp size={13} /></> : <>Read more<ChevronDown size={13} /></>}
+    </button>}
+  </div>;
+}
 
 /**
  * One shared reflection.
@@ -33,8 +73,8 @@ export function CommunityPost({ post, excerpt = false, busy, onHide }: {
     {excerpt
       ? <p className={styles.excerpt}>{post.reflection}</p>
       : <>
-        <div className={styles.reflection}><h4>Task explanation</h4><p>{post.reflection}</p></div>
-        {post.learning && <div className={styles.reflection}><h4>Earlier learning note</h4><p>{post.learning}</p></div>}
+        <Passage label="Task explanation" text={post.reflection} />
+        {post.learning && <Passage label="Earlier learning note" text={post.learning} />}
       </>}
     {onHide && post.can_hide && <button className={styles.hide} disabled={busy != null} onClick={() => onHide(post)}>
       {busy === post.post_id ? 'Hiding...' : 'Hide from community'}

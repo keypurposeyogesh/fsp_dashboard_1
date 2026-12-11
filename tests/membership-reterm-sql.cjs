@@ -48,7 +48,10 @@ LANGUAGE sql STABLE AS $f$ SELECT 6 $f$;
 const CASES = [
   // name,            start,        end,          status
   ['long-runner',     day(-53),     day(312),     'active'],   // the member on screen
-  ['just-right',      day(-10),     day(172),     'active'],   // already within the term
+  /* Comfortably inside the term. day(172) was used here once and was a knife
+     edge: six months from ten days ago lands within a day of it, so whether
+     this membership was shortened depended on which month the suite ran in. */
+  ['just-right',      day(-10),     day(100),     'active'],   // already within the term
   ['shorter',         day(-10),     day(20),      'active'],   // shorter than the term
   ['overdue',         day(-400),    day(-35),     'active'],   // started long ago, already past
   ['expires-now',     day(-250),    day(100),     'active'],   // start + 6 months is in the past
@@ -99,7 +102,8 @@ sqltest('a term is never extended, only shortened', async () => {
   assert.equal(iso(shorter.end_date), day(20), 'a membership ending sooner than the term must keep its date');
   assert.equal(shorter.status, 'active');
   const just = await read(db, 'just-right');
-  assert.ok(iso(just.end_date) <= day(172));
+  assert.equal(iso(just.end_date), day(100), 'a membership already inside the term keeps its date');
+  assert.equal(just.status, 'active');
 });
 
 sqltest('open-ended, cancelled, pending and undated memberships are left exactly as they were', async () => {
@@ -118,7 +122,8 @@ sqltest('open-ended, cancelled, pending and undated memberships are left exactly
 sqltest('every change is recorded with the dates it replaced', async () => {
   const rows = (await db.query(`select record_id, details from audit_logs
     where action='MEMBERSHIP_UPDATED' and table_name='memberships' order by id`)).rows;
-  assert.equal(rows.length, 4, 'one entry per shortened membership, and no more');
+  /* long-runner, overdue and expires-now. The other six are left alone. */
+  assert.equal(rows.length, 3, 'one entry per shortened membership, and no more');
   for (const { details } of rows) {
     assert.match(details.reason, /shortened to 6 months \(migration 030\)/);
     assert.ok(details.old_value.end_date, 'the replaced end date must be recorded');
