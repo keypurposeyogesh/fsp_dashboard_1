@@ -100,11 +100,11 @@ function GlobalSearch() {
   };
 
   return (
-    <div ref={ref} className="relative hidden w-full max-w-md sm:block">
+    <div ref={ref} className="relative hidden w-full max-w-2xl sm:block">
       <label htmlFor="global-search" className="sr-only">
         Search pages{isAdmin ? " and members" : ""}
       </label>
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <Search className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400" />
       <input
         id="global-search"
         type="search"
@@ -132,13 +132,13 @@ function GlobalSearch() {
             go(results[cursor].href);
           }
         }}
-        className="h-10 w-full rounded-xl border border-[var(--card-border)] bg-[var(--muted-light)]/60 pl-9 pr-3 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--brand-navy)]"
+        className="h-11 w-full rounded-xl border border-transparent bg-[#F4F4F2] pl-11 pr-4 text-[15px] placeholder:text-[#9A9A94] hover:bg-[#EFEFEC] focus:border-[var(--card-border)] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[var(--brand-navy)]"
       />
       {open && results.length > 0 && (
         <ul
           id="global-search-results"
           role="listbox"
-          className="absolute left-0 right-0 top-12 z-40 overflow-hidden rounded-xl border border-[var(--card-border)] bg-white py-1 shadow-lg"
+          className="absolute left-0 right-0 top-13 z-40 overflow-hidden rounded-xl border border-[var(--card-border)] bg-white py-1 shadow-lg"
         >
           {results.map((r, i) => {
             const Icon = r.icon;
@@ -296,12 +296,12 @@ function UserMenu() {
         aria-label="Open account menu"
         className="flex items-center gap-2 rounded-xl p-1.5 hover:bg-[var(--muted-light)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-navy)]"
       >
-        <MemberAvatar src={user?.avatar_url} name={user?.name ?? user?.email ?? ""} size={32} />
+        <MemberAvatar src={user?.avatar_url} name={user?.name ?? user?.email ?? ""} size={34} />
         <span className="hidden text-left md:block">
-          <span className="block max-w-[10rem] truncate text-sm font-semibold text-[var(--foreground)]">
+          <span className="block max-w-[10rem] truncate text-sm font-semibold leading-tight text-[var(--foreground)]">
             {user?.name || "Member"}
           </span>
-          <span className="block text-[11px] text-[var(--muted)]">{ROLE_LABEL[role ?? "member"]}</span>
+          <span className="block text-[11.5px] leading-tight text-[var(--muted)]">{ROLE_LABEL[role ?? "member"]}</span>
         </span>
         <ChevronDown className="hidden h-4 w-4 text-slate-400 md:block" />
       </button>
