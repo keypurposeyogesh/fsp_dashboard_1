@@ -91,7 +91,7 @@ test('a locked day still shows its task title', () => {
 
 test('the day that is open is marked, and only that one', () => {
   const html = render();
-  const tiles = html.match(/class="day" data-state="(\w+)"/g) || [];
+  const tiles = html.match(/class="dayCell" data-state="(\w+)"/g) || [];
   assert.equal(tiles.length, 30, 'one tile per task');
   assert.equal(tiles.filter(t => t.includes('"open"')).length, 1, 'tasks are taken in order');
   assert.equal(tiles.filter(t => t.includes('"saved"')).length, 7);

@@ -88,7 +88,7 @@ export function ChallengeCommunityCalendar({ base }: { base: string }) {
       {days.map(day => <button
         key={day.day_number}
         type="button"
-        className={styles.day}
+        className={styles.dayCell}
         data-state={day.state}
         aria-pressed={selected?.day_number === day.day_number}
         onClick={() => setPicked(day.day_number)}

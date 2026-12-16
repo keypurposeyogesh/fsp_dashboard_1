@@ -114,3 +114,33 @@ test('a reflection reads as a block set off down its left edge', () => {
   const css = fs.readFileSync('src/components/member/ChallengeCommunity.module.css', 'utf8');
   assert.match(css, /\.reflection\s*\{[^}]*border-left:/, 'the reflection should carry a left rule');
 });
+
+/*
+ * The calendar tile was once called `.day` too. Because both live in one CSS
+ * module, the tile's rules (a 136px-tall column) landed on the chip and blew
+ * it up into a tall green box beside every author. Nothing in a type check or
+ * a render catches a collision like that, so it is pinned here: the chip and
+ * the tile must never answer to the same class again.
+ */
+test('the Day chip and the calendar tile do not share a class', () => {
+  const css = fs.readFileSync('src/components/member/ChallengeCommunity.module.css', 'utf8');
+  const tile = fs.readFileSync('src/components/member/ChallengeCommunityCalendar.tsx', 'utf8');
+
+  assert.match(tile, /styles\.dayCell/, 'the calendar tile should use .dayCell');
+  assert.doesNotMatch(tile, /styles\.day[^A-Za-z]/, 'the calendar tile must not use .day');
+
+  const bare = css.match(/(^|\})\s*\.day\s*[,{]/);
+  assert.equal(bare, null, '.day should only ever be reached through .author or .compact');
+
+  assert.match(css, /\.author \.day\{[^}]*flex-shrink:\s*0/, 'the chip should never be squeezed');
+});
+
+test('the chip keeps its pill shape whatever the calendar does', () => {
+  const html = card(post({ day_number: 1 }));
+  assert.match(html, /Day 1/);
+  const css = fs.readFileSync('src/components/member/ChallengeCommunity.module.css', 'utf8');
+  const chip = css.match(/\.author \.day\{([^}]*)\}/);
+  assert.ok(chip, 'the chip should still be styled');
+  assert.doesNotMatch(chip[1], /flex-direction:\s*column/, 'the chip is a row, not a tile');
+  assert.doesNotMatch(chip[1], /min-height/, 'the chip takes its height from its text');
+});
