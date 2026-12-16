@@ -19,9 +19,15 @@ export interface LogoProps {
 }
 
 /**
- * Official FSP Logo component
- * Uses the official FSP logo asset from /public/fsp-logo.png
- * Supports multiple variants for different use cases
+ * Official FSP Logo component.
+ *
+ * The mark is drawn from /public/fsp-icon.png: the square navy tile the
+ * browser tab shows, built by scripts/generate-icons.mjs from the official
+ * logo. It is used rather than the logo file itself for two reasons. The
+ * logo is a wide lockup, so fitting it into a square badge squeezed it to a
+ * smudge; and its FSP letters are white, so on a white header it showed only
+ * the orange figure with the letters invisible. The tile carries its own
+ * background and is square at any size.
  */
 export const Logo: React.FC<LogoProps> = ({
   variant = "full",
@@ -31,41 +37,36 @@ export const Logo: React.FC<LogoProps> = ({
   showText = true,
   showBrandText = true,
 }) => {
-  // Size configurations. `icon` is the rendered width.
+  // Size configurations. `icon` is the rendered side of the square tile.
   const sizeConfig = {
-    sm: { icon: 28, text: "text-xs", gap: "gap-1.5" },
-    md: { icon: 36, text: "text-sm", gap: "gap-2" },
-    lg: { icon: 44, text: "text-base", gap: "gap-2.5" },
-    xl: { icon: 56, text: "text-lg", gap: "gap-3" },
+    sm: { icon: 34, text: "text-sm", gap: "gap-2.5" },
+    md: { icon: 40, text: "text-base", gap: "gap-3" },
+    lg: { icon: 48, text: "text-lg", gap: "gap-3" },
+    xl: { icon: 60, text: "text-xl", gap: "gap-3.5" },
   };
 
   const config = sizeConfig[size];
-  /* public/fsp-logo.png is 1285x852, not square. Declaring a square box made
-     next/image warn, because Tailwind's preflight (img { height: auto })
-     overrode the height while the width stayed fixed - so the browser was
-     already drawing it at its natural ratio. Declare that ratio instead. */
-  const iconHeight = Math.round(config.icon / (1285 / 852));
 
   const brandText = (
-    <div className="flex flex-col items-start leading-tight">
-      <span className={`font-black tracking-tight text-[var(--foreground)] ${config.text}`}>
+    <div className="flex min-w-0 flex-col items-start leading-tight">
+      <span className={`font-extrabold tracking-tight text-[var(--foreground)] ${config.text}`}>
         FSP
       </span>
       {showText && (
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+        <span className="truncate text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
           Facilitator Support
         </span>
       )}
     </div>
   );
 
-  const logoImage = (
+  const mark = (
     <Image
-      src="/fsp-logo.png"
+      src="/fsp-icon.png"
       alt={alt}
       width={config.icon}
-      height={iconHeight}
-      className="object-contain"
+      height={config.icon}
+      className="shrink-0 rounded-[22%] shadow-sm"
       priority
       unoptimized
     />
@@ -73,11 +74,7 @@ export const Logo: React.FC<LogoProps> = ({
 
   switch (variant) {
     case "icon":
-      return (
-        <div className={`flex items-center justify-center ${className}`}>
-          {logoImage}
-        </div>
-      );
+      return <span className={`inline-flex items-center ${className}`}>{mark}</span>;
 
     case "text":
       return (
@@ -89,11 +86,9 @@ export const Logo: React.FC<LogoProps> = ({
     case "compact":
       return (
         <div className={`flex items-center ${config.gap} ${className}`}>
-          <div className="w-8 h-8 rounded-xl bg-[var(--brand-navy)] flex items-center justify-center overflow-hidden">
-            {logoImage}
-          </div>
+          {mark}
           {showBrandText && (
-            <span className="font-black text-[var(--foreground)] text-sm">
+            <span className="font-extrabold tracking-tight text-[var(--foreground)] text-sm">
               FSP
             </span>
           )}
@@ -104,9 +99,7 @@ export const Logo: React.FC<LogoProps> = ({
     default:
       return (
         <div className={`flex items-center ${config.gap} ${className}`}>
-          <div className="relative overflow-hidden rounded-xl bg-[var(--brand-navy)] shadow-md shadow-[var(--brand-navy)]/20">
-            {logoImage}
-          </div>
+          {mark}
           {brandText}
         </div>
       );

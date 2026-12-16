@@ -53,45 +53,56 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
         )}
         aria-label="Main navigation"
       >
-        <div className="flex h-16 shrink-0 items-center justify-between border-b-[3px] border-[var(--brand-yellow)] px-4">
-          <Link href="/dashboard" aria-label="FSP home">
+        {/* The brand block. Its height and its gold rule match the page
+            header beside it exactly, so the two rules read as one line
+            across the top of the screen. Changing one means changing both. */}
+        <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b-[3px] border-[var(--brand-yellow)] px-4">
+          <Link
+            href="/dashboard"
+            aria-label="FSP home"
+            className="min-w-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-navy)] focus-visible:ring-offset-2"
+          >
             <Logo variant="full" size="sm" />
           </Link>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--muted-light)] lg:hidden"
+            className="shrink-0 rounded-lg p-2 text-[var(--muted)] transition-colors hover:bg-[var(--muted-light)] hover:text-[var(--foreground)] lg:hidden"
             aria-label="Close menu"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
           {gated && (
-            <p className="rounded-lg border border-[var(--warning-border)] bg-[var(--warning-light)] px-3 py-2.5 text-xs leading-relaxed text-[var(--muted)]">
+            <p className="mb-3 rounded-xl border border-[var(--warning-border)] bg-[var(--warning-light)] px-3 py-2.5 text-xs leading-relaxed text-[var(--muted)]">
               <strong className="block text-[var(--warning)]">Finish your profile first</strong>
               The rest of your dashboard unlocks as soon as every required field is filled in.
             </p>
           )}
-          {groups.map((g) => (
-            <NavSection key={g.id} group={g} pathname={pathname} />
+          {groups.map((g, i) => (
+            <NavSection key={g.id} group={g} pathname={pathname} first={i === 0} />
           ))}
         </nav>
 
         <div className="shrink-0 border-t border-[var(--card-border)] p-3">
           {role !== 'admin' && role !== 'super_admin' && <NavItem link={SETTINGS_LINK} active={isActive(SETTINGS_LINK, pathname)} />}
-          <div className="mt-2 flex items-center gap-3 rounded-xl bg-[var(--muted-light)]/70 p-2.5">
+          {/* Who you are signed in as. Tinted navy rather than grey, so it
+              reads as part of the brand column and not as a disabled row. */}
+          <div className="mt-2 flex items-center gap-3 rounded-xl border border-[var(--brand-navy-border)] bg-[var(--brand-navy-soft)] p-2.5">
             <MemberAvatar src={user?.avatar_url} name={user?.name ?? user?.email ?? ""} size={36} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-[var(--foreground)]">{user?.name || "Member"}</p>
-              <p className="truncate text-xs text-[var(--muted)]">{user?.email}</p>
-              <p className="text-[11px] font-medium text-[var(--brand-navy)]">{ROLE_LABEL[role ?? "member"]}</p>
+              <p className="truncate text-[13px] font-semibold leading-tight text-[var(--foreground)]">{user?.name || "Member"}</p>
+              <p className="truncate text-[11px] leading-tight text-[var(--muted)]">{user?.email}</p>
+              <p className="mt-1 inline-flex rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--brand-navy)]">
+                {ROLE_LABEL[role ?? "member"]}
+              </p>
             </div>
             <button
               type="button"
               onClick={openLogout}
-              className="rounded-lg p-2 text-[var(--muted)] hover:bg-white hover:text-red-600"
+              className="shrink-0 self-start rounded-lg p-2 text-[var(--muted)] transition-colors hover:bg-white hover:text-red-600"
               aria-label="Log out"
               title="Log out"
             >
@@ -104,13 +115,15 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   );
 }
 
-function NavSection({ group, pathname }: { group: NavGroup; pathname: string }) {
+function NavSection({ group, pathname, first = false }: { group: NavGroup; pathname: string; first?: boolean }) {
   const containsActive = group.links.some((l) => isActive(l, pathname));
   const [expanded, setExpanded] = useState(!group.collapsible || containsActive);
   const listId = `nav-${group.id}`;
+  /* A hairline between groups does the work the old gap did, in less room. */
+  const labelled = Boolean(group.label);
 
   return (
-    <div>
+    <div className={cn(!first && labelled && "mt-4 border-t border-[var(--card-border)] pt-4")}>
       {group.label &&
         (group.collapsible ? (
           <button
@@ -118,13 +131,13 @@ function NavSection({ group, pathname }: { group: NavGroup; pathname: string }) 
             onClick={() => setExpanded((e) => !e)}
             aria-expanded={expanded || containsActive}
             aria-controls={listId}
-            className="mb-1 flex w-full items-center justify-between rounded-md px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)] hover:text-[var(--foreground)]"
+            className="mb-1.5 flex w-full items-center justify-between rounded-md px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)] transition-colors hover:text-[var(--brand-navy)]"
           >
             {group.label}
             <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", (expanded || containsActive) && "rotate-180")} />
           </button>
         ) : (
-          <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+          <p className="mb-1.5 px-3 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
             {group.label}
           </p>
         ))}
@@ -150,13 +163,20 @@ function NavItem({ link, active }: { link: NavLink; active: boolean }) {
       href={link.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-navy)]",
+        "group flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-[13.5px] font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-navy)]",
         active
-          ? "bg-[var(--brand-navy)] text-white fsp-rail"
-          : "text-slate-600 hover:bg-[var(--muted-light)] hover:text-[var(--foreground)]"
+          /* The gold rail down the left edge is what marks the page you are
+             on; the navy fill alone reads as a button. */
+          ? "bg-[var(--brand-navy)] font-semibold text-white shadow-sm shadow-[var(--brand-navy)]/25 fsp-rail"
+          : "text-slate-600 hover:bg-[var(--brand-navy-soft)] hover:text-[var(--brand-navy)]"
       )}
     >
-      <Icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-white" : "text-slate-400 group-hover:text-slate-600")} />
+      <Icon
+        className={cn(
+          "h-[18px] w-[18px] shrink-0 transition-colors",
+          active ? "text-white" : "text-slate-400 group-hover:text-[var(--brand-navy)]"
+        )}
+      />
       <span className="flex-1 truncate">{link.label}</span>
       {badge !== null && (
         <span

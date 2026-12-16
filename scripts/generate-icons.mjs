@@ -89,6 +89,11 @@ await Promise.all([
   writeFile(path.join(appDir, 'icon.png'), icon),
   writeFile(path.join(appDir, 'apple-icon.png'), apple),
   writeFile(path.join(appDir, 'favicon.ico'), ico(small, 32)),
+  /* The same tile the tab shows, for the badge in the sidebar and on the
+     sign-in card. Square, so it can be drawn at any size without the lockup
+     being squeezed, and the mark is legible on it because the navy is part
+     of the file - the logo's own FSP letters are white. */
+  writeFile(path.join(root, 'public', 'fsp-icon.png'), icon),
 ]);
 
-console.log('Wrote src/app/icon.png, src/app/apple-icon.png and src/app/favicon.ico');
+console.log('Wrote src/app/icon.png, src/app/apple-icon.png, src/app/favicon.ico and public/fsp-icon.png');
