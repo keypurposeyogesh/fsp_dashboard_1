@@ -1,4 +1,4 @@
-.page { min-width: 0; display: grid; gap: 24px; font-family: var(--font-geist-sans), "Segoe UI", Arial, sans-serif; color: #334155; -webkit-font-smoothing: antialiased; }
+.page { min-width: 0; display: grid; gap: 24px; font-family: var(--font-sans); color: #334155; -webkit-font-smoothing: antialiased; }
 .header h1 { margin: 0; color: #0f172a; font-size: 24px; line-height: 1.4; font-weight: 600; letter-spacing: -.025em; }
 .header p { margin: 6px 0 0; color: #64748b; font-size: 13px; line-height: 1.6; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; }

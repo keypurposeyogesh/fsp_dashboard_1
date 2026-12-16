@@ -494,7 +494,7 @@
 .ladderValue > strong { display: block; font-size: 14px; font-weight: 750; }
 /* "250/500": what is held now, then what the whole block is worth. */
 .ladderValue > strong > span { font-size: 11px; font-weight: 600; color: var(--muted); }
-.ladderValue > small { font-size: 9px; letter-spacing: .3px; text-transform: uppercase; }
+.ladderValue > small { font-family: var(--font-subheading); font-size: 9px; letter-spacing: .3px; text-transform: uppercase; }
 
 /* The deduction notice. Warning tones, never alarm: progress is never lost. */
 .deduction {

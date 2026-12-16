@@ -62,6 +62,7 @@
 
 .ringCore small {
   margin-top: 0.35rem;
+  font-family: var(--font-subheading);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -215,6 +216,7 @@
 
 .markDone small,
 .markTodo small {
+  font-family: var(--font-subheading);
   font-size: 0.64rem;
   font-weight: 600;
   letter-spacing: 0.04em;

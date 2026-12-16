@@ -1,4 +1,4 @@
-.overview { display: grid; gap: 32px; font-family: var(--font-geist-sans), "Segoe UI", Arial, sans-serif; color: #1e293b; -webkit-font-smoothing: antialiased; }
+.overview { display: grid; gap: 32px; font-family: var(--font-sans); color: #1e293b; -webkit-font-smoothing: antialiased; }
 .sectionHeading { margin-bottom: 18px; }
 .sectionHeading h2 { margin: 0; color: #0f172a; font-size: 20px; line-height: 1.4; letter-spacing: -.025em; font-weight: 600; }
 .sectionHeading p { margin: 6px 0 0; color: #64748b; font-size: 13px; line-height: 1.6; }
