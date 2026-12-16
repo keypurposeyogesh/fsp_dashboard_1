@@ -61,6 +61,8 @@ function deps({digest=DIGEST,posts=null,role='member'}={}){
   },
   '@/lib/data/errors':{toDataError:(e,c)=>({message:String(e),kind:c})},
   './CommunityPost':CommunityPostStub,
+  /* The calendar tab has its own tests; here it only has to mount. */
+  './ChallengeCommunityCalendar':{ChallengeCommunityCalendar:({base})=>React.createElement('div',{'data-calendar':base})},
   'next/link':{__esModule:true,default:({children,href})=>React.createElement('a',{href},children)},
   react:{...React,useState:v=>[v,()=>{}]},
  };

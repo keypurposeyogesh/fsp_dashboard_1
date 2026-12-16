@@ -1,7 +1,7 @@
 "use client";
 import { useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, Users, ArrowRight, CalendarDays, Clock, ChevronDown } from 'lucide-react';
+import { BookOpen, Users, ArrowRight, CalendarDays, Clock, ChevronDown, LayoutGrid } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { useAsync } from '@/lib/useAsync';
 import { useEnrollmentRefresh, notifyEnrollmentChanged } from '@/lib/enrollment-refresh';
@@ -15,6 +15,7 @@ import {
 } from '@/lib/data/challenge-community';
 import { toDataError } from '@/lib/data/errors';
 import { CommunityPost, communitySetupMessage } from './CommunityPost';
+import { ChallengeCommunityCalendar } from './ChallengeCommunityCalendar';
 import styles from './ChallengeCommunity.module.css';
 
 /** Days shown at once in the digest. Each is short, so several fit. */
@@ -38,8 +39,14 @@ function byDay(posts: ChallengePost[]) {
   return groups;
 }
 
+/** The two ways to read the community. */
+type CommunityView = 'feed' | 'calendar';
+
 export function ChallengeCommunity({ compact = false }: { compact?: boolean }) {
   const { role } = useAuth();
+  /* The feed is what the page has always been, so it stays the one that
+     opens. The calendar is the same 30 days seen whole. */
+  const [view, setView] = useState<CommunityView>('feed');
   const [order, setOrder] = useState<CommunityOrder>(compact ? 'latest' : 'day');
   /* Two cursors, because the two views page through different things: the
      digest walks days, the feed walks posts. */
@@ -48,14 +55,16 @@ export function ChallengeCommunity({ compact = false }: { compact?: boolean }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState('');
 
-  const digest = order === 'day' && !compact;
+  const feed = compact || view === 'feed';
+  const digest = order === 'day' && !compact && feed;
   const limit = compact ? 3 : 20;
 
   const { data, error, loading, reload, setData } = useAsync(
     () => digest
       ? getChallengeCommunityDigest(DAYS_PER_PAGE, afterDay, PER_DAY)
       : getChallengeCommunity(limit, cursor, order).then(byDay),
-    [digest, limit, afterDay, cursor?.post_id, order],
+    [digest, limit, afterDay, cursor?.post_id, order, feed],
+    feed,
   );
   useEnrollmentRefresh(reload);
 
@@ -100,7 +109,18 @@ export function ChallengeCommunity({ compact = false }: { compact?: boolean }) {
 
     {compact && <Link className={styles.viewAll} href={base}>View community<ArrowRight size={14} /></Link>}
 
-    {!compact && <div className={styles.controls}>
+    {!compact && <div className={styles.tabs} role="tablist" aria-label="Community views">
+      <button type="button" role="tab" aria-selected={view === 'feed'} onClick={() => setView('feed')}>
+        <Users size={14} />Feed
+      </button>
+      <button type="button" role="tab" aria-selected={view === 'calendar'} onClick={() => setView('calendar')}>
+        <LayoutGrid size={14} />30-Day Calendar
+      </button>
+    </div>}
+
+    {!compact && view === 'calendar' && <ChallengeCommunityCalendar base={base} />}
+
+    {feed && !compact && <div className={styles.controls}>
       <div className={styles.orderToggle} role="group" aria-label="How to order the community">
         <button type="button" aria-pressed={order === 'day'} onClick={() => show('day')} disabled={loading}>
           <CalendarDays size={13} />By day
@@ -111,20 +131,20 @@ export function ChallengeCommunity({ compact = false }: { compact?: boolean }) {
       </div>
     </div>}
 
-    {error && <p className={styles.error} role="alert">
+    {feed && error && <p className={styles.error} role="alert">
       {error.kind === 'unavailable' ? communitySetupMessage(role, '033_community_day_digest.sql') : error.message}
       <button onClick={reload}>Try again</button>
     </p>}
-    {actionError && <p className={styles.error} role="alert">{actionError}</p>}
-    {loading && !data && <p role="status" className={styles.empty}>Loading member reflections...</p>}
+    {feed && actionError && <p className={styles.error} role="alert">{actionError}</p>}
+    {feed && loading && !data && <p role="status" className={styles.empty}>Loading member reflections...</p>}
 
-    {data && !posts.length && <div className={styles.empty}>
+    {feed && data && !posts.length && <div className={styles.empty}>
       <BookOpen size={23} />
       <strong>{afterDay || cursor ? 'No more reflections on this page.' : 'Every journey has a first story.'}</strong>
       <p>Complete a challenge task and choose to share your reflection here.</p>
     </div>}
 
-    {groups.map(group => <div key={`${group.day_number}-${group.posts[0].post_id}`} className={styles.dayGroup}>
+    {feed && groups.map(group => <div key={`${group.day_number}-${group.posts[0].post_id}`} className={styles.dayGroup}>
       {!compact && <h3 className={styles.dayHeading}>
         <span>Day {group.day_number}</span>
         <small>{group.posts.length >= group.day_total
@@ -144,7 +164,7 @@ export function ChallengeCommunity({ compact = false }: { compact?: boolean }) {
       </Link>}
     </div>)}
 
-    {!compact && <footer>
+    {feed && !compact && <footer>
       <p>Task progress and points are saved separately from sharing. Owners and admins can hide a shared reflection.</p>
       <div>
         {(afterDay || cursor) && <button onClick={() => { setAfterDay(null); setCursor(undefined); }}>
